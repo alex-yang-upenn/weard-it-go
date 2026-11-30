@@ -11,7 +11,13 @@ nonisolated struct ItemSighting: Decodable, Identifiable, Sendable, Equatable {
     var id: String { frameID + kind + label }
     var date: Date { Date(timeIntervalSince1970: Double(receivedAtMilliseconds) / 1000) }
     var coordinates: FrameMetadata.Coordinates? { metadata?.telemetry }
-    var kindDescription: String { kind == "left" ? "Last frame before it left view" : "Came into view" }
+    var statusLabel: String {
+        switch kind {
+        case "left": "Left view"
+        case "possible_match": "Possible match"
+        default: "In view"
+        }
+    }
 
     enum CodingKeys: String, CodingKey {
         case frameID = "frame_id"

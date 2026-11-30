@@ -12,9 +12,6 @@ struct SightingCard: View {
                 }
             VStack(alignment: .leading, spacing: 10) {
                 MonoCaption(sighting.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
-                if let labels = sighting.detectedLabels, !labels.isEmpty {
-                    Text(labels.joined(separator: " · ")).font(AppFont.textMedium(15))
-                }
                 if let coordinates = sighting.coordinates {
                     MapsLink(coordinates: coordinates)
                 }
@@ -48,7 +45,7 @@ struct MapsLink: View {
             Link(destination: mapsURL) {
                 Label("Open in Maps", systemImage: "map.fill").font(AppFont.textSemibold(15))
             }
-            .tint(FrontendStyle.blue)
+            .tint(FrontendStyle.accent)
             .frame(minHeight: 44)
         }
     }

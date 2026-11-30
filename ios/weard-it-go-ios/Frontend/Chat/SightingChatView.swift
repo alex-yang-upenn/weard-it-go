@@ -66,7 +66,7 @@ struct SightingChatView: View {
             Button { send(draft) } label: {
                 Image(systemName: "arrow.up").font(.body.weight(.bold)).foregroundStyle(Color.black)
                     .frame(width: 44, height: 44)
-                    .background(FrontendStyle.green, in: Circle())
+                    .background(FrontendStyle.accent, in: Circle())
             }
             .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chatStore.isThinking)
             .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chatStore.isThinking ? 0.4 : 1)

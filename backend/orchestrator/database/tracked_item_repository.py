@@ -12,3 +12,7 @@ class TrackedItemRepository:
                 "INSERT INTO tracked_items (user_id, name) VALUES ($1, $2)",
                 [(user_id, item_name) for item_name in item_names],
             )
+
+    async def read_item_names(self, user_id: str) -> list[str]:
+        rows = await self.connection_pool.fetch("SELECT name FROM tracked_items WHERE user_id = $1 ORDER BY name", user_id)
+        return [row["name"] for row in rows]

@@ -16,10 +16,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 }
 
 enum FrontendStyle {
-    static let green = adaptive(dark: 0x5EE6A0, light: 0x0F7A4F)
+    static let accent = adaptive(dark: 0x7AA7FF, light: 0x4A7DFF)
     static let amber = Color(hex: 0xFFB224)
     static let red = Color(hex: 0xFF4D4F)
-    static let blue = adaptive(dark: 0x6EA2FF, light: 0x2463EB)
     static let background = adaptive(dark: 0x0B0C0E, light: 0xF3F3EF)
     static let surface = adaptive(dark: 0x17191D, light: 0xFFFFFF)
     static let raised = adaptive(dark: 0x23262C, light: 0xE9E9E4)
@@ -40,7 +39,7 @@ extension Color {
 }
 
 struct PrimaryActionStyle: ButtonStyle {
-    var tint: Color = FrontendStyle.green
+    var tint: Color = FrontendStyle.accent
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {

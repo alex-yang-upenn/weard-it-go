@@ -20,6 +20,7 @@ from frame_images.stored_frame_jpeg_loader import StoredFrameJpegLoader
 from integrations.embedder_client import EmbedderClient
 from integrations.livekit_room_manager import LivekitRoomManager
 from integrations.openrouter_chat_client import OpenRouterChatClient
+from search.item_last_seen_finder import ItemLastSeenFinder
 from search.sighting_searcher import SightingSearcher
 
 
@@ -29,7 +30,6 @@ async def open_service_connections(app: FastAPI):
     frame_search_repository = FrameSearchRepository(connection_pool)
     app.state.session_repository = SessionRepository(connection_pool)
     app.state.tracked_item_repository = TrackedItemRepository(connection_pool)
-    app.state.item_sighting_repository = ItemSightingRepository(connection_pool)
     app.state.livekit_room_manager = LivekitRoomManager(
         livekit_api_url=os.environ["LIVEKIT_API_URL"],
         livekit_public_url=os.environ["LIVEKIT_PUBLIC_URL"],
@@ -37,6 +37,9 @@ async def open_service_connections(app: FastAPI):
         livekit_api_secret=os.environ["LIVEKIT_API_SECRET"],
     )
     app.state.sighting_searcher = SightingSearcher(EmbedderClient(os.environ["EMBEDDER_URL"]), frame_search_repository)
+    app.state.item_last_seen_finder = ItemLastSeenFinder(
+        ItemSightingRepository(connection_pool), app.state.tracked_item_repository, app.state.sighting_searcher
+    )
     app.state.stored_frame_jpeg_loader = StoredFrameJpegLoader(
         RawFrameArchive(os.environ["FRAME_ARCHIVE_DIRECTORY"]), frame_search_repository
     )

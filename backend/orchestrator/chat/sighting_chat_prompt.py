@@ -53,6 +53,8 @@ def format_time_ago(seconds: float) -> str:
     if minutes < 60:
         return f"{minutes} minute{'s' if minutes != 1 else ''} ago"
     hours = minutes // 60
+    if hours < 6 and minutes % 60:
+        return f"{hours} hour{'s' if hours != 1 else ''} {minutes % 60} minutes ago"
     if hours < 48:
         return f"{hours} hour{'s' if hours != 1 else ''} ago"
     return f"{hours // 24} days ago"

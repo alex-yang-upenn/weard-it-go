@@ -18,7 +18,7 @@ struct AccountEntryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Image(systemName: "eyeglasses").font(.system(size: 44, weight: .semibold)).foregroundStyle(FrontendStyle.green).accessibilityHidden(true)
+                    Image(systemName: "eyeglasses").font(.system(size: 44, weight: .semibold)).foregroundStyle(FrontendStyle.accent).accessibilityHidden(true)
                     MonoCaption("Wear’d it go")
                     Text(creatingAccount ? "Create your account" : "Never lose\nyour things.").font(AppFont.display(48))
                     Text("Your glasses remember where you left things, so you don’t have to.").font(AppFont.text(19, relativeTo: .title3)).foregroundStyle(FrontendStyle.secondaryText)

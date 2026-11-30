@@ -43,7 +43,7 @@ struct ContentView: View {
             }
         }
         .font(AppFont.text())
-        .tint(FrontendStyle.green)
+        .tint(FrontendStyle.accent)
         .preferredColorScheme(appearance.colorScheme)
         .dynamicTypeSize(largerText && systemTextSize < .xxxLarge ? .xxxLarge : systemTextSize)
         .onChange(of: store.signedIn) { _, _ in
@@ -78,7 +78,7 @@ struct ConnectionIndicator: View {
         Button(action: openGlasses) {
             StatusPill(
                 text: recording ? "Glasses recording" : connected ? "Glasses connected" : "Glasses offline",
-                color: recording ? FrontendStyle.red : connected ? FrontendStyle.green : FrontendStyle.secondaryText
+                color: recording ? FrontendStyle.red : connected ? FrontendStyle.accent : FrontendStyle.secondaryText
             )
             .frame(minHeight: 44)
         }

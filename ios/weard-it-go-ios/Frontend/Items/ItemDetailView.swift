@@ -85,7 +85,7 @@ struct SightingMapHeader: View {
                 }
                 .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
             } else {
-                LinearGradient(colors: [FrontendStyle.green.opacity(0.25), FrontendStyle.background], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [FrontendStyle.accent.opacity(0.25), FrontendStyle.background], startPoint: .top, endPoint: .bottom)
                     .overlay { Image(systemName: "map").font(.system(size: 44)).foregroundStyle(FrontendStyle.secondaryText) }
             }
         }
@@ -108,7 +108,7 @@ struct LastSeenPanel: View {
                     Text(SightingFreshness.spokenAge(of: latestSighting.date, now: context.date))
                         .font(AppFont.display(46)).foregroundStyle(color)
                     HStack(spacing: 8) {
-                        StatusPill(text: latestSighting.kind == "left" ? "Left view" : "In view", color: color)
+                        StatusPill(text: latestSighting.statusLabel, color: color)
                         MonoCaption(latestSighting.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
                     }
                     FrameImage(path: latestSighting.imagePath)
@@ -141,7 +141,7 @@ struct SightingHistoryRow: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(SightingFreshness.spokenAge(of: sighting.date)).font(AppFont.textSemibold())
-                MonoCaption((sighting.kind == "left" ? "Left view · " : "In view · ") + sighting.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
+                MonoCaption(sighting.statusLabel + " · " + sighting.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
             }
             Spacer()
         }

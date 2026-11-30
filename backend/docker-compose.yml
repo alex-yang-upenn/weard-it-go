@@ -5,7 +5,7 @@ x-livekit-credentials: &livekit-credentials
 x-service-urls: &service-urls
   DATABASE_URL: postgresql://weardit:weardit@postgres:5432/weardit
   REDIS_URL: redis://redis:6379
-  EMBEDDER_URL: http://embedder:8001
+  EMBEDDER_URL: ${EMBEDDER_URL:-http://embedder:8001}
   FRAME_ARCHIVE_DIRECTORY: /data/frames
 
 services:
@@ -48,12 +48,15 @@ services:
       LIVEKIT_API_URL: http://livekit:7880
       LIVEKIT_PUBLIC_URL: ws://${LIVEKIT_NODE_IP}:7880
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY in backend/.env}
-      CHAT_MODEL: anthropic/claude-sonnet-5.5
+      CHAT_MODEL: deepseek/deepseek-v4.1-flash-1017
     volumes:
       - ./ingest/data/frames:/data/frames:ro
     ports:
       - "8000:8000"
-    depends_on: [livekit, postgres, embedder]
+    depends_on:
+      livekit: {condition: service_started}
+      postgres: {condition: service_started}
+      embedder: {condition: service_started, required: false}
 
   ingest:
     build:
@@ -97,6 +100,8 @@ services:
     volumes:
       - ./embedder/model_cache:/models
     depends_on: [postgres, redis]
+    deploy:
+      replicas: ${EMBEDDER_REPLICAS:-1}
 
 volumes:
   postgres_data:

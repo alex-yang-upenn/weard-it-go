@@ -5,4 +5,4 @@ item_sighting_router = APIRouter()
 
 @item_sighting_router.get("/users/{user_id}/items/sightings")
 async def list_tracked_item_sightings(user_id: str, request: Request, limit: int = 300) -> list[dict]:
-    return await request.app.state.item_sighting_repository.find_recent_tracked_item_sightings(user_id, limit)
+    return await request.app.state.item_last_seen_finder.find_sightings(user_id, limit)

@@ -19,6 +19,8 @@ struct TrackedItemsView: View {
                 .padding(.top, 12)
                 Text("Your glasses watch for these while recording.").font(AppFont.text()).foregroundStyle(FrontendStyle.secondaryText)
                     .padding(.bottom, 8)
+                ItemsOverviewMap(items: store.items, sightingsStore: sightingsStore)
+                    .padding(.bottom, 8)
                 ForEach(store.items) { item in
                     NavigationLink(value: item.id) {
                         ItemRow(item: item, latestSighting: sightingsStore.sightings(for: item.name).first)
@@ -34,6 +36,7 @@ struct TrackedItemsView: View {
         .background(FrontendStyle.background)
         .refreshable { await sightingsStore.refresh() }
         .task { await sightingsStore.keepRefreshing() }
+        .toolbar(.hidden, for: .navigationBar)
         .navigationTitle("My Items").navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: UUID.self) { itemID in
             ItemDetailView(store: store, sightingsStore: sightingsStore, itemID: itemID, askAbout: askAbout)
@@ -53,7 +56,7 @@ struct ItemRow: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(item.name).font(AppFont.heading(20)).foregroundStyle(.primary).lineLimit(2)
                     if let latestSighting {
-                        MonoCaption(latestSighting.kind == "left" ? "Left view" : "In view", color: SightingFreshness.color(for: latestSighting.date, now: context.date))
+                        MonoCaption(latestSighting.statusLabel, color: SightingFreshness.color(for: latestSighting.date, now: context.date))
                     } else {
                         MonoCaption("Not seen yet")
                     }
@@ -85,9 +88,9 @@ struct ItemIcon: View {
             if let photo = item.referencePhoto {
                 ReferencePhotoView(data: photo.thumbnailData, contentMode: .fill)
             } else {
-                Image(systemName: item.symbol).font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(FrontendStyle.green)
+                Image(systemName: item.symbol).font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(FrontendStyle.accent)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(FrontendStyle.green.opacity(0.12))
+                    .background(FrontendStyle.accent.opacity(0.12))
             }
         }
         .frame(width: size, height: size)

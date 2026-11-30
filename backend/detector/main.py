@@ -29,10 +29,12 @@ async def run_detector() -> None:
     sampled_frame_consumer = RedisStreamConsumer(redis_client, SAMPLED_FRAMES_STREAM, "detector", "detector")
     await sampled_frame_consumer.create_group_if_missing()
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    object_detector = YoloeObjectDetector(os.environ["MODEL_DIRECTORY"], device)
+    tracked_item_detector = YoloeObjectDetector(os.environ["MODEL_DIRECTORY"], device)
+    common_object_detector = YoloeObjectDetector(os.environ["MODEL_DIRECTORY"], device)
     logger.info(f"YOLOE loaded on {device}, waiting for sampled frames")
     batch_handler = SampledFrameBatchHandler(
-        object_detector=object_detector,
+        tracked_item_detector=tracked_item_detector,
+        common_object_detector=common_object_detector,
         tracked_item_name_reader=TrackedItemNameReader(await create_postgres_connection_pool(os.environ["DATABASE_URL"])),
         scene_selector=SceneSelector(read_snapshot_interval_seconds()),
         scene_publisher=ScenePublisher(redis_client),

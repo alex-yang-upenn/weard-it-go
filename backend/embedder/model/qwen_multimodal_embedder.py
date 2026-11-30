@@ -14,6 +14,8 @@ class QwenMultimodalEmbedder:
         self.reference_embedder = Qwen3VLEmbedder(
             model_name_or_path=QWEN_EMBEDDING_MODEL_NAME, max_pixels=MAX_IMAGE_PIXELS, torch_dtype=torch.bfloat16
         )
+        if torch.backends.mps.is_available():
+            self.reference_embedder.model.to("mps")
 
     def embed_jpeg_images(self, jpeg_images: list[bytes]) -> list[list[float]]:
         images = [Image.open(io.BytesIO(jpeg)).convert("RGB") for jpeg in jpeg_images]
