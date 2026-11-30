@@ -73,3 +73,47 @@ Backend:
 - Auth: right now the phone just sends a `user_id` string.
 - Phone alerts when an object arrives or leaves.
 - A bigger embedding model than Qwen3-VL-Embedding-2B.
+
+## Frontend demo
+
+The iOS app opens a green, accessible frontend with **Find**, **My Items**,
+**Glasses**, and **Settings** tabs. Choose **Explore the demo** on the welcome
+screen, or use made-up details in the demo sign-in/create-account form.
+
+- Text search filters local sample items by name or sighting location.
+- Photo search accepts a photo from Photos and displays explicitly labeled sample
+  matches; it does not run image recognition or upload the photo.
+- New items require a name and a reference photo from Photos. The photo appears
+  in the item list and detail screen. Items can be removed.
+  Account, item, and photo changes are in memory and reset on sign-out or app restart.
+- Photo preparation runs off the UI thread, corrects orientation, and creates a
+  1,200-pixel reference image plus a 160-pixel list thumbnail. No photos are uploaded.
+- The Glasses tab simulates connection and recording, independent of hardware.
+  Reconnecting does not automatically resume recording.
+- Settings → Developer tools (Debug builds) preserves the original real glasses,
+  camera preview, GPS, LiveKit, mock-device, and backend configuration controls.
+  Those controls still require the existing backend setup. The Wearables SDK
+  initializes only when opening Developer tools; configuration failures are shown
+  there without blocking the demo. Closing the tools stops real streaming.
+- Settings → Appearance offers System, Light, and Dark themes; this preference
+  persists across app launches. System Dynamic Type and VoiceOver are supported;
+  Settings also offers larger text. No decorative animations are used.
+
+Frontend views and sample data live in `ios/weard-it-go-ios/Frontend/`.
+`FrontendStore` is the local data boundary to replace when account, search,
+item persistence, and device APIs are ready. Authentication is not implemented:
+passwords are not verified, stored, or sent. Scene photos are placeholders.
+
+Run the focused mock-data checks on a Mac with Xcode:
+
+```sh
+swiftc ios/weard-it-go-ios/Frontend/FrontendStore.swift ios/FrontendChecks/FrontendStoreChecks.swift -o /tmp/weard-frontend-checks
+/tmp/weard-frontend-checks
+```
+
+Photo preparation checks (resizing, orientation, and invalid data):
+
+```sh
+swiftc ios/weard-it-go-ios/Frontend/FrontendStore.swift ios/weard-it-go-ios/Frontend/ReferencePhotoProcessor.swift ios/FrontendChecks/ReferencePhotoChecks.swift -o /tmp/weard-photo-checks
+/tmp/weard-photo-checks
+```
