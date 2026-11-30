@@ -97,10 +97,6 @@ struct ItemDetailView: View {
                             }.frame(maxWidth: .infinity).padding(.vertical, 30)
                         }
                         Text("This is a previous sighting. Your item may have moved.").foregroundStyle(.secondary)
-                        Button(item.found ? "Mark as still looking" : "I found it") {
-                            if let index = store.items.firstIndex(where: { $0.id == itemID }) { store.items[index].found.toggle() }
-                        }.buttonStyle(PrimaryActionStyle())
-                        if item.found { Label("Marked as found", systemImage: "checkmark.circle.fill").foregroundStyle(FrontendStyle.green) }
                         if item.sightings.count > 1 {
                             Text("Earlier sightings").font(.title2.bold())
                             ForEach(item.sightings.dropFirst()) { earlier in

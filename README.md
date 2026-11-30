@@ -84,7 +84,7 @@ screen, or use made-up details in the demo sign-in/create-account form.
 - Photo search accepts a photo from Photos and displays explicitly labeled sample
   matches; it does not run image recognition or upload the photo.
 - New items require a name and a reference photo from Photos. The photo appears
-  in the item list and detail screen. Items can be removed and marked found.
+  in the item list and detail screen. Items can be removed.
   Account, item, and photo changes are in memory and reset on sign-out or app restart.
 - Photo preparation runs off the UI thread, corrects orientation, and creates a
   1,200-pixel reference image plus a 160-pixel list thumbnail. No photos are uploaded.

@@ -11,7 +11,6 @@ struct TrackedItem: Identifiable, Equatable {
     var name: String
     var symbol: String
     var sightings: [ItemSighting]
-    var found = false
     var referencePhoto: ReferencePhoto?
 }
 

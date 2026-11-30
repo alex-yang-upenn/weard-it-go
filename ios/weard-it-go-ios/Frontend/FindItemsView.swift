@@ -6,6 +6,7 @@ struct FindItemsView: View {
     @State private var query = ""
     @State private var submittedQuery: String?
     @State private var showPhotoSearch = false
+    @FocusState private var searchFieldFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -17,12 +18,16 @@ struct FindItemsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("What are you looking for?").font(.headline)
                     TextField("Try “my blue water bottle”", text: $query)
+                        .focused($searchFieldFocused)
                         .padding(16).background(FrontendStyle.surface, in: RoundedRectangle(cornerRadius: 14))
                         .submitLabel(.search)
                         .onSubmit { search() }
                     Button("Find my item", action: search).buttonStyle(PrimaryActionStyle())
                         .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    Button { showPhotoSearch = true } label: {
+                    Button {
+                        searchFieldFocused = false
+                        showPhotoSearch = true
+                    } label: {
                         Label("Search with a photo", systemImage: "photo")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }.buttonStyle(.bordered)
@@ -49,6 +54,7 @@ struct FindItemsView: View {
     }
 
     private func search() {
+        searchFieldFocused = false
         let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !value.isEmpty { submittedQuery = value }
     }

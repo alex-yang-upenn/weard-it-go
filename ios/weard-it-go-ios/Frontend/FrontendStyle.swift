@@ -69,7 +69,6 @@ struct ItemRow: View {
                 } else {
                     Text("No sightings yet").font(.subheadline).foregroundStyle(.secondary)
                 }
-                if item.found { Label("Found", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(FrontendStyle.green) }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
