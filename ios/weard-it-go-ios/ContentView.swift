@@ -43,7 +43,10 @@ struct ConnectionIndicator: View {
     let openGlasses: () -> Void
     var body: some View {
         Button(action: openGlasses) {
-            Label(store.connected ? "Glasses connected" : "Glasses not connected", systemImage: "eyeglasses")
+            Label(
+                store.connected ? (store.recording ? "Glasses recording" : "Glasses connected") : "Glasses not connected",
+                systemImage: store.connected && store.recording ? "record.circle" : "eyeglasses"
+            )
                 .font(.subheadline)
                 .padding(.horizontal, 12).padding(.vertical, 10)
                 .frame(minHeight: 44)
