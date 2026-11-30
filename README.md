@@ -6,19 +6,19 @@ Smart-glasses video goes in, and you can ask where you left your things. `ios/` 
 
 Each folder in `backend/` is one Docker service, wired together in `backend/docker-compose.yml`. Video flows phone → LiveKit → ingest → detector → embedder, and the orchestrator answers searches over what the embedder indexed.
 
-**orchestrator** is the only service the phone talks to over HTTP, on port 8000. `POST /sessions` records a session in Postgres, creates a LiveKit room tagged with the user, and hands back the room URL and a join token. `GET /search` asks the embedder to embed the query text, then runs a pgvector search over that user's frames. `GET /frames/{frame_id}` reads a stored raw frame from disk and returns it as a JPEG.
+**orchestrator** is the only service the phone talks to over HTTP, on port 8000. `POST /sessions` records a session in Postgres, creates a LiveKit room tagged with the user, and hands back the room URL and a join token. `GET /search` asks the embedder to embed the query text, then runs a pgvector search over that user's frames, keeping only the best match among frames whose embeddings are within 0.2 cosine distance of each other. `GET /frames/{frame_id}` reads a stored raw frame from disk and returns it as a JPEG. `PUT /users/{user_id}/items` replaces that user's tracked item descriptions (`{"names": [...]}`), and `GET /users/{user_id}/items/sightings` lists the detector's recent arrived/left scenes for those items. `POST /chat` answers questions in a conversation: it calls Claude (`anthropic/claude-sonnet-5.5`) through OpenRouter with a `search_sightings` tool, sends the model the top result images so it can say where the item is, and returns its reply plus the frames it chose with `show_sightings`. It needs `OPENROUTER_API_KEY` in `backend/.env`; questions and frame images are sent to OpenRouter.
 
 **livekit** is a stock LiveKit server configured by `livekit/livekit.yaml`. The phone joins the room the orchestrator made, publishes its camera as a video track, and sends GPS as JSON on the data topic `telemetry`. `LIVEKIT_NODE_IP` must be your machine's LAN IP so the phone can reach the media ports (7880, 7881 and UDP 50000-50100).
 
 **ingest** is a LiveKit agent that joins every room and records until the phone leaves. It stores every frame, zstd-compressed I420, under `ingest/data/frames/<session_id>/`, with a row in the Postgres `frames` table that carries the latest GPS reading. Telemetry also goes to the `telemetry` table. It samples 8 frames per second onto the Redis `sampled_frames` stream, and when the phone leaves it marks the session ended and adds a `session_ended` message to that stream.
 
-**detector** reads `sampled_frames` in batches and runs YOLOE, prompted with a fixed list of commonly misplaced objects (keys, wallet, phone, glasses and so on). A per-session tracker turns the detections into scenes: `arrived` when an object shows up in two frames in a row, `left` when an object has not been seen for 3 seconds (pointing at the last frame it was in), and an optional `snapshot` when the view has changed enough. Each scene goes onto the Redis `scenes` stream with its JPEG and detected objects.
+**detector** reads `sampled_frames` in batches and runs YOLOE, prompted with the user's tracked item descriptions from the `tracked_items` table, so any description added in My Items ("blue plastic coffee cup") is looked for. A user with no items gets no detections, only snapshots. A per-session tracker turns the detections into scenes: `arrived` when an object shows up in two frames in a row, `left` when an object has not been seen for 3 seconds (pointing at the last frame it was in), and an optional `snapshot` when the view has changed enough. Each scene goes onto the Redis `scenes` stream with its JPEG and detected objects.
 
 **embedder** reads `scenes`, writes each one to the Postgres `scenes` table, and embeds each scene's image with Qwen3-VL-Embedding-2B into the `embeddings` table. It also serves `POST /embed/text` on port 8001, which the orchestrator uses to embed search queries into the same vector space. Only frames that became scenes are searchable.
 
 **redis** carries two streams, each read by a consumer group: `sampled_frames` (ingest → detector) and `scenes` (detector → embedder). Both are capped at about 1000 messages, and unacknowledged messages are re-read when a consumer restarts.
 
-**postgres** runs pgvector, with the schema in `postgres/init.sql`. The tables are `sessions`, `frames` (every stored frame and where it is on disk), `telemetry`, `scenes` and `embeddings` (one 2048-dimension vector per indexed frame). Search orders a user's embeddings by cosine distance (`<=>`) to the query embedding and joins `frames` for the session, time and GPS metadata.
+**postgres** runs pgvector, with the schema in `postgres/init.sql`. The tables are `sessions`, `frames` (every stored frame and where it is on disk), `telemetry`, `scenes`, `embeddings` (one 2048-dimension vector per indexed frame) and `tracked_items` (each user's item descriptions). `init.sql` only runs on a fresh database; on an existing one, run the new `CREATE TABLE` by hand. Search orders a user's embeddings by cosine distance (`<=>`) to the query embedding and joins `frames` for the session, time and GPS metadata.
 
 **common** holds the code the services share: the Postgres connection pool, the raw-frame archive and codec (zstd plus I420 to RGB and JPEG), and the Redis stream consumer and message formats for both streams.
 
@@ -67,7 +67,7 @@ iOS app:
 - Build and test the new backend wiring on a real device. It hasn't been compiled since the change. The app calls `POST /sessions` with a per-install `user_id` (shown on the Stream screen) and sends GPS on the LiveKit `telemetry` data topic while streaming. Set the backend URL in Settings to `http://<LAN IP>:8000`.
 
 Backend:
-- Tune the search cutoff (`max_cosine_distance`, default 0.9) on real footage. Good matches have scored about 0.36–0.7.
+- Tune the search cutoff (`max_cosine_distance`, default 0.7) on real footage. Good matches have scored about 0.36–0.7.
 - Store frames in S3 instead of `backend/ingest/data/frames`.
 - Deploy to AWS with infra-as-code. Use CUDA torch wheels instead of the CPU index in the detector and embedder Dockerfiles, and give those containers an NVIDIA GPU.
 - Auth: right now the phone just sends a `user_id` string.
@@ -80,31 +80,18 @@ The iOS app opens a green, accessible frontend with **Find**, **My Items**,
 **Glasses**, and **Settings** tabs. Choose **Explore the demo** on the welcome
 screen, or use made-up details in the demo sign-in/create-account form.
 
-- Text search filters local sample items by name or sighting location.
-- Photo search accepts a photo from Photos and displays explicitly labeled sample
-  matches; it does not run image recognition or upload the photo.
-- New items require a name and a reference photo from Photos. The photo appears
-  in the item list and detail screen. Items can be removed.
-  Account, item, and photo changes are in memory and reset on sign-out or app restart.
-- Photo preparation runs off the UI thread, corrects orientation, and creates a
-  1,200-pixel reference image plus a 160-pixel list thumbnail. No photos are uploaded.
-- The Glasses tab simulates connection and recording, independent of hardware.
-  Reconnecting does not automatically resume recording.
-- Settings → Developer tools (Debug builds) preserves the original real glasses,
-  camera preview, GPS, LiveKit, mock-device, and backend configuration controls.
-  Those controls still require the existing backend setup. The Wearables SDK
-  initializes only when opening Developer tools; configuration failures are shown
-  there without blocking the demo. Closing the tools stops real streaming.
-- Settings → Appearance offers System, Light, and Dark themes; this preference
+- **Glasses** shows the real glasses state and starts or stops real recording (video plus GPS) to the backend. In Debug builds, "Simulated glasses" uses the phone camera instead.
+- **Ask** is a chat. Each question goes to `POST /chat`; the reply shows which searches ran and the frames that back it up, with when they were seen and a Maps link when GPS was attached.
+- **My Items** is a list of item descriptions, sent to the backend at launch and on every change so the detector looks for them. Each row shows how long ago the detector last saw the item (refreshed every 15 seconds). The detail screen has a map of recent sightings, the last frame, its history, and a button that asks the chat about it. New items need a reference photo, which stays on the phone.
+- **Settings** has the backend address (`http://<LAN IP>:8000`) and shows this phone's user ID. Developer tools (Debug builds) still has the detailed stream controls.
+- The design is dark by default and uses Bricolage Grotesque (SIL Open Font License, bundled in `ios/weard-it-go-ios/Fonts/` as static Text and Display cuts). Settings → Appearance offers System, Light, and Dark themes; this preference
   persists across app launches. System Dynamic Type and VoiceOver are supported;
   Settings also offers larger text. No decorative animations are used.
 
 Frontend views and sample data live in `ios/weard-it-go-ios/Frontend/`.
-`FrontendStore` is the local data boundary to replace when account, search,
-item persistence, and device APIs are ready. Authentication is not implemented:
-passwords are not verified, stored, or sent. Scene photos are placeholders.
+Sign-in is still a demo: passwords are not verified, stored, or sent, and items reset on sign-out.
 
-Run the focused mock-data checks on a Mac with Xcode:
+Run the item store checks on a Mac with Xcode:
 
 ```sh
 swiftc ios/weard-it-go-ios/Frontend/FrontendStore.swift ios/FrontendChecks/FrontendStoreChecks.swift -o /tmp/weard-frontend-checks

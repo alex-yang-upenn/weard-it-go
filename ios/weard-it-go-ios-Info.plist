@@ -30,6 +30,15 @@
 		<key>TeamID</key>
 		<string>$(DEVELOPMENT_TEAM)</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BricolageGrotesqueText-Regular.ttf</string>
+		<string>BricolageGrotesqueText-Medium.ttf</string>
+		<string>BricolageGrotesqueText-SemiBold.ttf</string>
+		<string>BricolageGrotesqueDisplay-SemiBold.ttf</string>
+		<string>BricolageGrotesqueDisplay-Bold.ttf</string>
+		<string>BricolageGrotesqueDisplay-ExtraBold.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>processing</string>

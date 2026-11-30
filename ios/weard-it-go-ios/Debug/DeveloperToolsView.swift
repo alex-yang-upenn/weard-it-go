@@ -5,6 +5,7 @@
 //  Created by Daniel Zhao on 10/9/26.
 //
 
+import CoreLocation
 import MWDATCore
 import SwiftUI
 
@@ -12,9 +13,9 @@ struct DeveloperToolsView: View {
     @Bindable var controller: GlassesStreamController
     @AppStorage(StreamSettings.Key.backendURL) private var backendURL = StreamSettings().backendURL
     @State private var showSettings = false
-    @State private var locationTracker = LocationTracker()
+    let locationTracker: LocationTracker
     #if DEBUG
-    @State private var mockGlasses = MockGlassesController()
+    let mockGlasses: MockGlassesController
     #endif
 
     var body: some View {
@@ -49,11 +50,6 @@ struct DeveloperToolsView: View {
                 }
             }
             #endif
-            .onChange(of: locationTracker.location) { _, location in
-                if let location {
-                    controller.shareLocation(location)
-                }
-            }
             .sheet(isPresented: $showSettings) {
                 StreamSettingsView(isStreaming: controller.isRunning)
             }
@@ -240,5 +236,5 @@ struct StreamSettingsView: View {
 }
 
 #Preview {
-    DeveloperToolsView(controller: GlassesStreamController())
+    DeveloperToolsHost(session: DeveloperSession())
 }

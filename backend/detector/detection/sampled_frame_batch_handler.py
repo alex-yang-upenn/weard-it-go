@@ -5,6 +5,7 @@ from common.redis_streams.sampled_frame_message import SampledFrameMessage, is_s
 from scene_selection.object_sighting_tracker import DetectedFrame
 from scene_selection.scene_publisher import ScenePublisher
 from scene_selection.scene_selector import SceneSelector
+from detection.tracked_item_name_reader import TrackedItemNameReader
 from detection.yoloe_object_detector import YoloeObjectDetector
 
 
@@ -14,8 +15,15 @@ def decode_sampled_frame_to_rgb(sampled_frame: SampledFrameMessage):
 
 
 class SampledFrameBatchHandler:
-    def __init__(self, object_detector: YoloeObjectDetector, scene_selector: SceneSelector, scene_publisher: ScenePublisher):
+    def __init__(
+        self,
+        object_detector: YoloeObjectDetector,
+        tracked_item_name_reader: TrackedItemNameReader,
+        scene_selector: SceneSelector,
+        scene_publisher: ScenePublisher,
+    ):
         self.object_detector = object_detector
+        self.tracked_item_name_reader = tracked_item_name_reader
         self.scene_selector = scene_selector
         self.scene_publisher = scene_publisher
 
@@ -26,7 +34,7 @@ class SampledFrameBatchHandler:
             if not is_session_ended_message(fields)
         ]
         rgb_frames = [decode_sampled_frame_to_rgb(sampled_frame) for sampled_frame in sampled_frames]
-        detections_per_frame = await asyncio.to_thread(self.object_detector.detect_objects_in_batch, rgb_frames)
+        detections_per_frame = await self.detect_each_users_items(sampled_frames, rgb_frames)
         detected_frames = iter(
             DetectedFrame(sampled_frame, rgb, detections)
             for sampled_frame, rgb, detections in zip(sampled_frames, rgb_frames, detections_per_frame)
@@ -38,3 +46,15 @@ class SampledFrameBatchHandler:
                 selected_scenes = self.scene_selector.select_scenes(next(detected_frames))
             for selected_scene in selected_scenes:
                 await self.scene_publisher.publish_scene(selected_scene)
+
+    async def detect_each_users_items(self, sampled_frames: list[SampledFrameMessage], rgb_frames: list) -> list[dict]:
+        detections_per_frame: list[dict] = [{} for _ in sampled_frames]
+        for user_id in {sampled_frame.user_id for sampled_frame in sampled_frames}:
+            frame_indices = [index for index, sampled_frame in enumerate(sampled_frames) if sampled_frame.user_id == user_id]
+            item_names = await self.tracked_item_name_reader.read_item_names(user_id)
+            user_detections = await asyncio.to_thread(
+                self.object_detector.detect_objects_in_batch, [rgb_frames[index] for index in frame_indices], item_names
+            )
+            for index, detections in zip(frame_indices, user_detections):
+                detections_per_frame[index] = detections
+        return detections_per_frame

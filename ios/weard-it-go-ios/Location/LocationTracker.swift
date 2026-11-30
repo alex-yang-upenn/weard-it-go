@@ -24,6 +24,7 @@ enum UserIdentity {
 final class LocationTracker {
     private(set) var location: CLLocation?
     private(set) var statusText = "Off"
+    @ObservationIgnored var onLocation: ((CLLocation) -> Void)?
 
     private var task: Task<Void, Never>?
 
@@ -40,6 +41,7 @@ final class LocationTracker {
                         self.statusText = "Permission denied — enable in Settings"
                     } else if let location = update.location, location.horizontalAccuracy >= 0 {
                         self.location = location
+                        self.onLocation?(location)
                         self.statusText = update.stationary ? "Live (standing still)" : "Live"
                     }
                 }
