@@ -3,55 +3,86 @@ import SwiftUI
 struct ContentView: View {
     let developerSession: DeveloperSession
     @State private var store = FrontendStore()
-    @State private var selectedTab: AppTab = .find
+    @State private var chatStore = SightingChatStore()
+    @State private var sightingsStore = ItemSightingsStore()
+    @State private var selectedTab: AppTab = .ask
     @AppStorage("frontend.largerText") private var largerText = false
-    @AppStorage("frontend.appearance") private var appearance = AppAppearance.system
+    @AppStorage("frontend.appearance") private var appearance = AppAppearance.dark
+    @AppStorage(StreamSettings.Key.backendURL) private var backendURL = StreamSettings().backendURL
     @Environment(\.dynamicTypeSize) private var systemTextSize
 
-    enum AppTab: Hashable { case find, items, glasses, settings }
+    enum AppTab: Hashable { case ask, items, glasses, settings }
 
     var body: some View {
         Group {
             if store.signedIn {
                 TabView(selection: $selectedTab) {
-                    NavigationStack {
-                        FindItemsView(store: store, openGlasses: { selectedTab = .glasses })
-                    }.tabItem { Label("Find", systemImage: "magnifyingglass") }.tag(AppTab.find)
-                    NavigationStack {
-                        TrackedItemsView(store: store, openGlasses: { selectedTab = .glasses })
-                    }.tabItem { Label("My Items", systemImage: "square.stack") }.tag(AppTab.items)
-                    NavigationStack {
-                        GlassesStatusView(store: store)
-                    }.tabItem { Label("Glasses", systemImage: "eyeglasses") }.tag(AppTab.glasses)
-                    NavigationStack {
-                        AccountSettingsView(store: store, developerSession: developerSession, openGlasses: { selectedTab = .glasses })
-                    }.tabItem { Label("Settings", systemImage: "gearshape") }.tag(AppTab.settings)
+                    Tab("Find", systemImage: "magnifyingglass", value: AppTab.ask) {
+                        NavigationStack {
+                            SightingChatView(chatStore: chatStore, userName: store.name, items: store.items, sightingsStore: sightingsStore, openGlasses: openGlasses)
+                        }
+                    }
+                    Tab("My Items", systemImage: "square.stack.fill", value: AppTab.items) {
+                        NavigationStack {
+                            TrackedItemsView(store: store, sightingsStore: sightingsStore, openGlasses: openGlasses, askAbout: askAbout)
+                        }
+                    }
+                    Tab("Glasses", systemImage: "eyeglasses", value: AppTab.glasses) {
+                        NavigationStack {
+                            GlassesStatusView(session: developerSession)
+                        }
+                    }
+                    Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) {
+                        NavigationStack {
+                            AccountSettingsView(store: store, developerSession: developerSession, openGlasses: openGlasses)
+                        }
+                    }
                 }
             } else {
                 AccountEntryView(store: store)
             }
         }
+        .font(AppFont.text())
         .tint(FrontendStyle.green)
         .preferredColorScheme(appearance.colorScheme)
         .dynamicTypeSize(largerText && systemTextSize < .xxxLarge ? .xxxLarge : systemTextSize)
-        .onChange(of: store.signedIn) { _, _ in selectedTab = .find }
+        .onChange(of: store.signedIn) { _, _ in
+            selectedTab = .ask
+            chatStore.startOver()
+        }
+        .environment(developerSession)
+        .task { developerSession.prepare() }
+        .task(id: [backendURL] + store.items.map(\.name)) {
+            try? await WeardItGoBackendClient()?.replaceTrackedItemNames(store.items.map(\.name))
+            await sightingsStore.refresh()
+        }
+    }
+
+    private func openGlasses() {
+        selectedTab = .glasses
+    }
+
+    private func askAbout(_ question: String) {
+        selectedTab = .ask
+        chatStore.send(question)
     }
 }
 
 struct ConnectionIndicator: View {
-    let store: FrontendStore
     let openGlasses: () -> Void
+    @Environment(DeveloperSession.self) private var session
+
     var body: some View {
+        let recording = session.controller?.isRunning == true
+        let connected = session.controller?.activeDeviceName != nil
         Button(action: openGlasses) {
-            Label(
-                store.connected ? (store.recording ? "Glasses recording" : "Glasses connected") : "Glasses not connected",
-                systemImage: store.connected && store.recording ? "record.circle" : "eyeglasses"
+            StatusPill(
+                text: recording ? "Glasses recording" : connected ? "Glasses connected" : "Glasses offline",
+                color: recording ? FrontendStyle.red : connected ? FrontendStyle.green : FrontendStyle.secondaryText
             )
-                .font(.subheadline)
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .frame(minHeight: 44)
-                .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(FrontendStyle.green.opacity(0.35)))
+            .frame(minHeight: 44)
         }
+        .buttonStyle(.plain)
         .accessibilityHint("Opens glasses status and recording controls")
     }
 }

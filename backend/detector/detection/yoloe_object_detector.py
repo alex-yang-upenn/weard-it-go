@@ -6,10 +6,6 @@ from ultralytics import YOLOE
 
 YOLOE_WEIGHTS_NAME = "yoloe-26s-seg.pt"
 MINIMUM_DETECTION_CONFIDENCE = 0.35
-COMMONLY_MISPLACED_OBJECT_NAMES = [
-    "keys", "wallet", "phone", "glasses", "sunglasses", "earbuds case", "headphones", "watch", "backpack",
-    "handbag", "laptop", "tablet", "water bottle", "umbrella", "remote control", "credit card", "notebook", "pen",
-]
 
 
 def best_detection_per_label(result) -> dict[str, dict]:
@@ -38,11 +34,20 @@ class YoloeObjectDetector:
         Path(model_directory).mkdir(parents=True, exist_ok=True)
         with chdir(model_directory):
             self.model = YOLOE(YOLOE_WEIGHTS_NAME)
-            self.model.set_classes(COMMONLY_MISPLACED_OBJECT_NAMES)
+        self.model_directory = model_directory
+        self.prompted_object_names: list[str] = []
 
-    def detect_objects_in_batch(self, rgb_frames: list[np.ndarray]) -> list[dict[str, dict]]:
-        if not rgb_frames:
-            return []
+    def prompt_with_object_names(self, object_names: list[str]) -> None:
+        if object_names == self.prompted_object_names:
+            return
+        with chdir(self.model_directory):
+            self.model.set_classes(object_names)
+        self.prompted_object_names = object_names
+
+    def detect_objects_in_batch(self, rgb_frames: list[np.ndarray], object_names: list[str]) -> list[dict[str, dict]]:
+        if not object_names:
+            return [{} for _ in rgb_frames]
+        self.prompt_with_object_names(object_names)
         bgr_frames = [np.ascontiguousarray(rgb_frame[..., ::-1]) for rgb_frame in rgb_frames]
         results = self.model.predict(
             bgr_frames, device=self.device, conf=MINIMUM_DETECTION_CONFIDENCE, verbose=False

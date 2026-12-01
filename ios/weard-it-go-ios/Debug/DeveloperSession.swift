@@ -6,12 +6,18 @@ import SwiftUI
 final class DeveloperSession {
     var controller: GlassesStreamController?
     var configurationError: String?
+    let locationTracker = LocationTracker()
+    #if DEBUG
+    let mockGlasses = MockGlassesController()
+    #endif
 
     func prepare() {
         guard controller == nil else { return }
         do {
             try Wearables.configure()
-            controller = GlassesStreamController()
+            let controller = GlassesStreamController()
+            locationTracker.onLocation = { controller.shareLocation($0) }
+            self.controller = controller
             configurationError = nil
         } catch {
             configurationError = "The Wearables SDK could not start: \(error). Check the SDK configuration in Info.plist. The frontend demo can still be used."
@@ -25,7 +31,11 @@ struct DeveloperToolsHost: View {
     var body: some View {
         Group {
             if let controller = session.controller {
-                DeveloperToolsView(controller: controller)
+                #if DEBUG
+                DeveloperToolsView(controller: controller, locationTracker: session.locationTracker, mockGlasses: session.mockGlasses)
+                #else
+                DeveloperToolsView(controller: controller, locationTracker: session.locationTracker)
+                #endif
             } else {
                 ContentUnavailableView {
                     Label("Developer tools unavailable", systemImage: "eyeglasses")
@@ -37,6 +47,5 @@ struct DeveloperToolsHost: View {
             }
         }
         .task { session.prepare() }
-        .onDisappear { session.controller?.stop() }
     }
 }

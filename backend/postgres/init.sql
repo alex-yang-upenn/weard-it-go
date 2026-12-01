@@ -40,3 +40,9 @@ CREATE TABLE embeddings (
     user_id TEXT NOT NULL,
     embedding VECTOR(2048) NOT NULL
 );
+
+CREATE TABLE tracked_items (
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (user_id, name)
+);

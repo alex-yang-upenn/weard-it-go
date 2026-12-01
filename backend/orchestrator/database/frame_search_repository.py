@@ -11,7 +11,9 @@ class FrameSearchRepository:
     ) -> list[dict]:
         rows = await self.connection_pool.fetch(
             "SELECT embeddings.frame_id, embeddings.embedding <=> $1::vector AS cosine_distance, "
-            "frames.session_id, frames.received_at_ms, frames.metadata "
+            "embeddings.embedding::real[] AS embedding, frames.session_id, frames.received_at_ms, frames.metadata, "
+            "(SELECT array_agg(DISTINCT detected_object->>'label') FROM scenes, jsonb_array_elements(scenes.objects) detected_object "
+            "WHERE scenes.frame_id = frames.frame_id) AS detected_labels "
             "FROM embeddings JOIN frames USING (frame_id) "
             "WHERE embeddings.user_id = $2 AND embeddings.embedding <=> $1::vector < $3 "
             "ORDER BY cosine_distance LIMIT $4",

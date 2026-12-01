@@ -5,9 +5,11 @@ import os
 import redis.asyncio as redis
 import torch
 
+from common.postgres_connection_pool import create_postgres_connection_pool
 from common.redis_streams.redis_stream_consumer import RedisStreamConsumer
 from common.redis_streams.sampled_frame_message import SAMPLED_FRAMES_STREAM
 from detection.sampled_frame_batch_handler import SampledFrameBatchHandler
+from detection.tracked_item_name_reader import TrackedItemNameReader
 from detection.yoloe_object_detector import YoloeObjectDetector
 from scene_selection.scene_publisher import ScenePublisher
 from scene_selection.scene_selector import SceneSelector
@@ -31,6 +33,7 @@ async def run_detector() -> None:
     logger.info(f"YOLOE loaded on {device}, waiting for sampled frames")
     batch_handler = SampledFrameBatchHandler(
         object_detector=object_detector,
+        tracked_item_name_reader=TrackedItemNameReader(await create_postgres_connection_pool(os.environ["DATABASE_URL"])),
         scene_selector=SceneSelector(read_snapshot_interval_seconds()),
         scene_publisher=ScenePublisher(redis_client),
     )

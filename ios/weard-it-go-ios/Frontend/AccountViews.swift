@@ -18,10 +18,10 @@ struct AccountEntryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Image(systemName: "eyeglasses").font(.largeTitle).foregroundStyle(FrontendStyle.green).accessibilityHidden(true)
-                    Text("WEAR’D IT GO").font(.caption.weight(.semibold)).tracking(1)
-                    Text(creatingAccount ? "Create your account" : "Find your things.\nFeel at home.").font(.largeTitle.bold())
-                    Text("A little help remembering where you left things.").foregroundStyle(.secondary)
+                    Image(systemName: "eyeglasses").font(.system(size: 44, weight: .semibold)).foregroundStyle(FrontendStyle.green).accessibilityHidden(true)
+                    MonoCaption("Wear’d it go")
+                    Text(creatingAccount ? "Create your account" : "Never lose\nyour things.").font(AppFont.display(48))
+                    Text("Your glasses remember where you left things, so you don’t have to.").font(AppFont.text(19, relativeTo: .title3)).foregroundStyle(FrontendStyle.secondaryText)
                     FrontendCard {
                         VStack(alignment: .leading, spacing: 16) {
                             if creatingAccount {
@@ -43,7 +43,7 @@ struct AccountEntryView: View {
                         store.email = "alex@example.com"
                         store.signedIn = true
                     }.frame(maxWidth: .infinity, minHeight: 44).buttonStyle(.bordered)
-                }.padding(26)
+                }.padding(24)
             }.background(FrontendStyle.background)
                 .alert("Password reset preview", isPresented: $showReset) {
                     Button("OK", role: .cancel) { }
@@ -66,17 +66,28 @@ struct AccountSettingsView: View {
     let developerSession: DeveloperSession
     let openGlasses: () -> Void
     @AppStorage("frontend.largerText") private var largerText = false
-    @AppStorage("frontend.appearance") private var appearance = AppAppearance.system
+    @AppStorage("frontend.appearance") private var appearance = AppAppearance.dark
+    @AppStorage(StreamSettings.Key.backendURL) private var backendURL = StreamSettings().backendURL
     @State private var showDeveloperTools = false
     @State private var confirmSignOut = false
 
     var body: some View {
         Form {
-            Section { ConnectionIndicator(store: store, openGlasses: openGlasses) }.listRowBackground(Color.clear)
+            Section { ConnectionIndicator(openGlasses: openGlasses) }.listRowBackground(Color.clear)
             Section("Your account") {
                 TextField("Name", text: $store.name).textContentType(.name)
                 LabeledContent("Email", value: store.email)
                 Text("Demo account · changes last for this session.").font(.footnote).foregroundStyle(.secondary)
+            }
+            Section {
+                TextField("http://192.168.1.20:8000", text: $backendURL)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } header: {
+                Text("Backend")
+            } footer: {
+                Text("Your user ID: \(UserIdentity.userID)")
             }
             Section("Appearance") {
                 Picker("Theme", selection: $appearance) {
@@ -92,8 +103,8 @@ struct AccountSettingsView: View {
             Section("Privacy") {
                 NavigationLink("Recording & saved sightings") {
                     List {
-                        Section("Demo data") { Text("All sightings are samples. Photos you choose are used only for an in-memory preview. Nothing is uploaded.") }
-                        Section("Recording") { Text("The Glasses tab simulates recording. Developer tools can start real streaming and use the configured backend.") }
+                        Section("Recording") { Text("While recording, video and location from your glasses are sent to your backend and indexed so you can search them.") }
+                        Section("Reference photos") { Text("Photos you add to items stay on your phone and are not uploaded.") }
                         Section("Saved items") { Text("Items and account changes reset on sign-out or app restart. Remove individual items from their detail screen.") }
                     }.navigationTitle("Privacy")
                 }
@@ -112,6 +123,8 @@ struct AccountSettingsView: View {
                     }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(FrontendStyle.background)
         .navigationTitle("Settings")
         .sheet(isPresented: $showDeveloperTools) { DeveloperToolsHost(session: developerSession) }
     }

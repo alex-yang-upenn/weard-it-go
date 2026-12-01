@@ -16,25 +16,40 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 }
 
 enum FrontendStyle {
-    static let green = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.48, green: 0.84, blue: 0.66, alpha: 1)
-            : UIColor(red: 0.10, green: 0.41, blue: 0.31, alpha: 1)
-    })
-    static let buttonGreen = Color(red: 0.10, green: 0.41, blue: 0.31)
-    static let background = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let green = adaptive(dark: 0x5EE6A0, light: 0x0F7A4F)
+    static let amber = Color(hex: 0xFFB224)
+    static let red = Color(hex: 0xFF4D4F)
+    static let blue = adaptive(dark: 0x6EA2FF, light: 0x2463EB)
+    static let background = adaptive(dark: 0x0B0C0E, light: 0xF3F3EF)
+    static let surface = adaptive(dark: 0x17191D, light: 0xFFFFFF)
+    static let raised = adaptive(dark: 0x23262C, light: 0xE9E9E4)
+    static let hairline = adaptive(dark: 0x2C3037, light: 0xDEDED8)
+    static let secondaryText = adaptive(dark: 0x9BA0A8, light: 0x62666D)
+
+    private static func adaptive(dark: UInt32, light: UInt32) -> Color {
+        Color(uiColor: UIColor { traits in
+            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+        })
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
 }
 
 struct PrimaryActionStyle: ButtonStyle {
+    var tint: Color = FrontendStyle.green
     @Environment(\.isEnabled) private var enabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(AppFont.textSemibold())
             .frame(maxWidth: .infinity, minHeight: 28)
-            .padding(14)
-            .foregroundStyle(.white)
-            .background(FrontendStyle.buttonGreen.opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.45), in: RoundedRectangle(cornerRadius: 16))
+            .padding(15)
+            .foregroundStyle(Color.black)
+            .background(tint.opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.35), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -42,39 +57,7 @@ struct FrontendCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(FrontendStyle.surface, in: RoundedRectangle(cornerRadius: 18))
-    }
-}
-
-struct ItemRow: View {
-    let item: TrackedItem
-    var body: some View {
-        HStack(spacing: 14) {
-            if let photo = item.referencePhoto {
-                ReferencePhotoView(data: photo.thumbnailData, contentMode: .fill)
-                    .frame(width: 48, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                    .accessibilityHidden(true)
-            } else {
-                Image(systemName: item.symbol).font(.title2).foregroundStyle(FrontendStyle.green)
-                    .frame(width: 48, height: 48)
-                    .background(FrontendStyle.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 13))
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(item.name).font(.headline).foregroundStyle(.primary)
-                if let sighting = item.sightings.first {
-                    Text(sighting.place).font(.subheadline).foregroundStyle(.secondary)
-                    Text(sighting.date, style: .relative).font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text("No sightings yet").font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
-        }
-        .padding(16)
-        .background(FrontendStyle.surface, in: RoundedRectangle(cornerRadius: 18))
-        .accessibilityElement(children: .combine)
+            .background(FrontendStyle.surface, in: RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(FrontendStyle.hairline))
     }
 }
