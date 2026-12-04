@@ -12,7 +12,7 @@ struct ReferencePhotoView: View {
             if let preview {
                 Image(decorative: preview, scale: 1).resizable().aspectRatio(contentMode: contentMode)
             } else {
-                Rectangle().fill(FrontendStyle.green.opacity(0.08)).overlay { ProgressView() }
+                Rectangle().fill(FrontendStyle.accent.opacity(0.08)).overlay { ProgressView() }
             }
         }
         .task(id: data) {

@@ -13,14 +13,25 @@ final class ItemSightingsStore {
     func refresh() async {
         guard let client = WeardItGoBackendClient(),
               let sightings = try? await client.recentItemSightings() else { return }
-        sightingsByItemName = Dictionary(grouping: sightings, by: \.label)
-        hasLoaded = true
+        let latestSightingsByItemName = Dictionary(grouping: sightings, by: \.label)
+        if latestSightingsByItemName != sightingsByItemName {
+            sightingsByItemName = latestSightingsByItemName
+        }
+        if !hasLoaded {
+            hasLoaded = true
+        }
+    }
+
+    func dismiss(_ sighting: ItemSighting) async {
+        sightingsByItemName[sighting.label]?.removeAll { $0.frameID == sighting.frameID }
+        try? await WeardItGoBackendClient()?.dismissSighting(itemName: sighting.label, frameID: sighting.frameID)
+        await refresh()
     }
 
     func keepRefreshing() async {
         while !Task.isCancelled {
             await refresh()
-            try? await Task.sleep(for: .seconds(15))
+            try? await Task.sleep(for: .seconds(1))
         }
     }
 }

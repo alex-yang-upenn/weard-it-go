@@ -1,9 +1,6 @@
 import redis.asyncio as redis
-from common.redis_streams.sampled_frame_message import (
-    SAMPLED_FRAMES_STREAM,
-    SampledFrameMessage,
-    build_session_ended_fields,
-)
+
+from common.redis_streams.sampled_frame_message import SAMPLED_FRAMES_STREAM, SampledFrameMessage, build_session_ended_fields
 
 
 class SampledFramePublisher:

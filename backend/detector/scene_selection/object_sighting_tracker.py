@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
+
 from common.redis_streams.sampled_frame_message import SampledFrameMessage
 
 SECONDS_UNSEEN_BEFORE_OBJECT_LEFT = 3
@@ -13,6 +14,7 @@ class DetectedFrame:
     sampled_frame: SampledFrameMessage
     rgb: np.ndarray
     detections: dict[str, dict]
+    tracked_item_names: frozenset[str]
 
 
 @dataclass
@@ -37,9 +39,11 @@ def sort_by_confidence(detections: list[dict]) -> list[dict]:
 class ObjectSightingTracker:
     """Per-session change detection.
 
-    arrived:  seen in two consecutive frames, not re-announced until forgotten.
-    left:     an arrived object unseen for a few seconds; points at the last frame it was in.
-    snapshot: at most every snapshot interval, when the view changed enough since the last scene.
+    Only the user's tracked items make arrived/left scenes; common objects only prompt snapshots.
+
+    arrived:  a tracked item seen in two consecutive frames, not re-announced until forgotten.
+    left:     an arrived item unseen for a few seconds; points at the last frame it was in.
+    snapshot: at most every snapshot interval, when a new common object appeared or the view changed enough.
     """
 
     def __init__(self, snapshot_interval_seconds: float | None):
@@ -51,10 +55,16 @@ class ObjectSightingTracker:
         self.last_frame_with_label_in_view: dict[str, DetectedFrame] = {}
         self.last_scene_thumbnail: np.ndarray | None = None
         self.last_scene_seconds = float("-inf")
+        self.common_labels_seen_last_frame: set[str] = set()
+        self.last_seen_seconds_by_common_label: dict[str, float] = {}
+        self.noticed_common_labels: set[str] = set()
+        self.new_common_object_waiting_for_snapshot = False
 
     def select_scenes(self, detected_frame: DetectedFrame) -> list[SelectedScene]:
         now_seconds = detected_frame.sampled_frame.received_at_ms / 1000
-        detections = detected_frame.detections
+        all_detections = detected_frame.detections
+        detections = {label: detection for label, detection in all_detections.items() if label in detected_frame.tracked_item_names}
+        self.notice_new_common_objects(set(all_detections) - set(detections), now_seconds)
         visible_labels = set(detections)
         for label in visible_labels:
             self.last_seen_seconds_by_label[label] = now_seconds
@@ -82,17 +92,32 @@ class ObjectSightingTracker:
         scenes += self.build_left_scenes(departed_labels)
 
         if not scenes and self.is_snapshot_due(detected_frame, now_seconds):
-            scenes.append(SelectedScene("snapshot", sort_by_confidence(list(detections.values())), detected_frame))
+            scenes.append(SelectedScene("snapshot", sort_by_confidence(list(all_detections.values())), detected_frame))
         if any(scene.detected_frame is detected_frame for scene in scenes):
             self.last_scene_seconds = now_seconds
             self.last_scene_thumbnail = compute_view_thumbnail(detected_frame.rgb)
+            self.new_common_object_waiting_for_snapshot = False
         return scenes
+
+    def notice_new_common_objects(self, visible_common_labels: set[str], now_seconds: float) -> None:
+        for label in visible_common_labels:
+            self.last_seen_seconds_by_common_label[label] = now_seconds
+        for label in list(self.noticed_common_labels):
+            if now_seconds - self.last_seen_seconds_by_common_label[label] > SECONDS_UNSEEN_BEFORE_OBJECT_FORGOTTEN:
+                self.noticed_common_labels.discard(label)
+        newly_confirmed_labels = (visible_common_labels & self.common_labels_seen_last_frame) - self.noticed_common_labels
+        self.common_labels_seen_last_frame = visible_common_labels
+        if newly_confirmed_labels:
+            self.noticed_common_labels |= newly_confirmed_labels
+            self.new_common_object_waiting_for_snapshot = True
 
     def is_snapshot_due(self, detected_frame: DetectedFrame, now_seconds: float) -> bool:
         if self.snapshot_interval_seconds is None:
             return False
         if now_seconds - self.last_scene_seconds < self.snapshot_interval_seconds:
             return False
+        if self.new_common_object_waiting_for_snapshot:
+            return True
         thumbnail = compute_view_thumbnail(detected_frame.rgb)
         if self.last_scene_thumbnail is None or self.last_scene_thumbnail.shape != thumbnail.shape:
             return True

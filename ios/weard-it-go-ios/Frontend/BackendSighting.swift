@@ -5,7 +5,7 @@ nonisolated struct BackendSighting: Decodable, Identifiable, Sendable, Equatable
     let receivedAtMilliseconds: Int64
     let imagePath: String
     let metadata: FrameMetadata?
-    let detectedLabels: [String]?
+    let matchedBox: [Double]?
 
     var id: String { frameID }
     var date: Date { Date(timeIntervalSince1970: Double(receivedAtMilliseconds) / 1000) }
@@ -16,7 +16,7 @@ nonisolated struct BackendSighting: Decodable, Identifiable, Sendable, Equatable
         case receivedAtMilliseconds = "received_at_ms"
         case imagePath = "image_url"
         case metadata
-        case detectedLabels = "detected_labels"
+        case matchedBox = "matched_box"
     }
 }
 

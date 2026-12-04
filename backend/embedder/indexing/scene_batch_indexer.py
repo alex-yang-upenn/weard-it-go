@@ -1,15 +1,27 @@
 import asyncio
+import io
 import logging
 import time
+from dataclasses import dataclass
+
+from PIL import Image
 
 from common.redis_streams.redis_stream_consumer import RedisStreamConsumer
 from common.redis_streams.scene_message import SceneMessage
-from model.qwen_multimodal_embedder import QwenMultimodalEmbedder
+from indexing.padded_object_cropper import cut_padded_object_crops
 from indexing.scene_repository import SceneRepository
+from model.qwen_multimodal_embedder import QwenMultimodalEmbedder
 
 MAX_SCENES_PER_BATCH = 16
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class FrameEmbeddings:
+    scene: SceneMessage
+    frame_embedding: list[float]
+    crop_embeddings: list[tuple[list[float], list[float]]]
 
 
 class SceneBatchIndexer:
@@ -37,9 +49,26 @@ class SceneBatchIndexer:
         for scene in scenes:
             await self.scene_repository.insert_scene(scene)
         unique_frame_scenes = list({scene.frame_id: scene for scene in scenes}.values())
-        embeddings = await asyncio.to_thread(
-            self.multimodal_embedder.embed_jpeg_images, [scene.jpeg_bytes for scene in unique_frame_scenes]
+        embedded_frames = await asyncio.to_thread(self.embed_frames_and_crops, unique_frame_scenes)
+        for embedded_frame in embedded_frames:
+            scene = embedded_frame.scene
+            await self.scene_repository.insert_frame_embedding(scene.frame_id, scene.user_id, embedded_frame.frame_embedding)
+            await self.scene_repository.insert_crop_embeddings(scene.frame_id, scene.user_id, embedded_frame.crop_embeddings)
+        crop_count = sum(len(embedded_frame.crop_embeddings) for embedded_frame in embedded_frames)
+        logger.info(
+            f"embedded {len(embedded_frames)} frames and {crop_count} object crops "
+            f"for {len(scenes)} scenes in {time.monotonic() - started_at:.1f}s"
         )
-        for scene, embedding in zip(unique_frame_scenes, embeddings):
-            await self.scene_repository.insert_frame_embedding(scene.frame_id, scene.user_id, embedding)
-        logger.info(f"embedded {len(unique_frame_scenes)} frames for {len(scenes)} scenes in {time.monotonic() - started_at:.1f}s")
+
+    def embed_frames_and_crops(self, scenes: list[SceneMessage]) -> list[FrameEmbeddings]:
+        frame_images = [Image.open(io.BytesIO(scene.jpeg_bytes)).convert("RGB") for scene in scenes]
+        crops_per_frame = [
+            cut_padded_object_crops(image, scene.crop_boxes) for image, scene in zip(frame_images, scenes)
+        ]
+        crop_images = [crop for crops in crops_per_frame for _, crop in crops]
+        embeddings = self.multimodal_embedder.embed_images(frame_images + crop_images)
+        crop_embedding_iterator = iter(embeddings[len(frame_images) :])
+        return [
+            FrameEmbeddings(scene, frame_embedding, [(box, next(crop_embedding_iterator)) for box, _ in crops])
+            for scene, frame_embedding, crops in zip(scenes, embeddings, crops_per_frame)
+        ]

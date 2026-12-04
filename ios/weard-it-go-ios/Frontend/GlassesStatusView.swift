@@ -31,7 +31,7 @@ struct GlassesRecordingPanel: View {
     private var status: (title: String, pill: String, color: Color) {
         if isLive { return ("Recording", "Rec", FrontendStyle.red) }
         if controller.isRunning { return ("Starting", "Connecting", FrontendStyle.amber) }
-        if controller.activeDeviceName != nil { return ("Ready", "Connected", FrontendStyle.green) }
+        if controller.activeDeviceName != nil { return ("Ready", "Connected", FrontendStyle.accent) }
         return ("Offline", "No glasses", FrontendStyle.secondaryText)
     }
 
@@ -94,11 +94,11 @@ struct GlassesRecordingPanel: View {
                 HStack {
                     Text("Meta AI").font(AppFont.textMedium())
                     Spacer()
-                    StatusPill(text: controller.isRegistered ? "Linked" : "Not linked", color: controller.isRegistered ? FrontendStyle.green : FrontendStyle.secondaryText)
+                    StatusPill(text: controller.isRegistered ? "Linked" : "Not linked", color: controller.isRegistered ? FrontendStyle.accent : FrontendStyle.secondaryText)
                 }
                 if !controller.isRegistered {
                     Button("Connect with Meta AI") { Task { await controller.register() } }
-                        .buttonStyle(PrimaryActionStyle(tint: FrontendStyle.blue))
+                        .buttonStyle(PrimaryActionStyle(tint: FrontendStyle.accent))
                         .disabled(controller.registrationState == .registering)
                 }
                 #if DEBUG
@@ -108,7 +108,7 @@ struct GlassesRecordingPanel: View {
                         Text("Uses this phone’s camera").font(AppFont.text(14)).foregroundStyle(FrontendStyle.secondaryText)
                     }
                 }
-                .tint(FrontendStyle.green)
+                .tint(FrontendStyle.accent)
                 .disabled(controller.isRunning)
                 #endif
             }

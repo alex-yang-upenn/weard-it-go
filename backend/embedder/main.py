@@ -10,10 +10,9 @@ from pydantic import BaseModel
 from common.postgres_connection_pool import create_postgres_connection_pool
 from common.redis_streams.redis_stream_consumer import RedisStreamConsumer
 from common.redis_streams.scene_message import SCENES_STREAM
-from model.qwen_multimodal_embedder import QwenMultimodalEmbedder
 from indexing.scene_batch_indexer import SceneBatchIndexer
 from indexing.scene_repository import SceneRepository
-
+from model.qwen_multimodal_embedder import QwenMultimodalEmbedder
 
 logger = logging.getLogger(__name__)
 

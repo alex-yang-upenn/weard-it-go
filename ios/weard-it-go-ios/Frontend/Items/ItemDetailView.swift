@@ -20,7 +20,7 @@ struct ItemDetailView: View {
                             ItemIcon(item: item, size: 56)
                             Text(item.name).font(AppFont.display(34)).lineLimit(2).minimumScaleFactor(0.7)
                         }
-                        LastSeenPanel(latestSighting: sightings.first)
+                        LastSeenPanel(latestSighting: sightings.first) { sighting in Task { await sightingsStore.dismiss(sighting) } }
                         Button { askAbout("Where did I leave my \(item.name.lowercased())?") } label: {
                             Label("Find it now", systemImage: "magnifyingglass")
                         }
@@ -85,7 +85,7 @@ struct SightingMapHeader: View {
                 }
                 .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
             } else {
-                LinearGradient(colors: [FrontendStyle.green.opacity(0.25), FrontendStyle.background], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [FrontendStyle.accent.opacity(0.25), FrontendStyle.background], startPoint: .top, endPoint: .bottom)
                     .overlay { Image(systemName: "map").font(.system(size: 44)).foregroundStyle(FrontendStyle.secondaryText) }
             }
         }
@@ -98,6 +98,7 @@ struct SightingMapHeader: View {
 
 struct LastSeenPanel: View {
     let latestSighting: ItemSighting?
+    let notIt: (ItemSighting) -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -108,13 +109,22 @@ struct LastSeenPanel: View {
                     Text(SightingFreshness.spokenAge(of: latestSighting.date, now: context.date))
                         .font(AppFont.display(46)).foregroundStyle(color)
                     HStack(spacing: 8) {
-                        StatusPill(text: latestSighting.kind == "left" ? "Left view" : "In view", color: color)
+                        StatusPill(text: latestSighting.statusLabel, color: color)
                         MonoCaption(latestSighting.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
                     }
-                    FrameImage(path: latestSighting.imagePath)
+                    FrameImage(path: latestSighting.imagePath, highlight: latestSighting.matchedBox)
                         .clipShape(RoundedRectangle(cornerRadius: 20))
-                    if let coordinates = latestSighting.coordinates {
-                        MapsLink(coordinates: coordinates)
+                        .opensFullScreenFrame(path: latestSighting.imagePath, highlight: latestSighting.matchedBox)
+                    HStack {
+                        if let coordinates = latestSighting.coordinates {
+                            MapsLink(coordinates: coordinates)
+                        }
+                        Spacer()
+                        Button("Not it") { notIt(latestSighting) }
+                            .font(AppFont.textSemibold(15))
+                            .foregroundStyle(FrontendStyle.secondaryText)
+                            .frame(minHeight: 44)
+                            .accessibilityHint("Hides this photo and shows the next best match")
                     }
                 } else {
                     Text("Not seen yet").font(AppFont.display(40)).foregroundStyle(FrontendStyle.secondaryText)
@@ -141,12 +151,13 @@ struct SightingHistoryRow: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(SightingFreshness.spokenAge(of: sighting.date)).font(AppFont.textSemibold())
-                MonoCaption((sighting.kind == "left" ? "Left view · " : "In view · ") + sighting.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
+                MonoCaption(sighting.statusLabel + " · " + sighting.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
             }
             Spacer()
         }
         .padding(12)
         .background(FrontendStyle.surface, in: RoundedRectangle(cornerRadius: 20))
         .accessibilityElement(children: .combine)
+        .opensFullScreenFrame(path: sighting.imagePath, highlight: sighting.matchedBox)
     }
 }

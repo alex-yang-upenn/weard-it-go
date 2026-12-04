@@ -94,11 +94,16 @@ final class GlassesStreamController {
     @ObservationIgnored private let streamTokens = ListenerTokenBag()
     @ObservationIgnored private var monitorTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var publisherEventsTask: Task<Void, Never>?
+    @ObservationIgnored private var voiceLaunchListener: GlassesVoiceLaunchListener?
+    @ObservationIgnored var onVoiceLaunch: (() -> Void)?
 
     init(wearables: WearablesInterface = Wearables.shared) {
         self.wearables = wearables
         self.registrationState = wearables.registrationState
         self.deviceSelector = AutoDeviceSelector(wearables: wearables)
+        voiceLaunchListener = try? GlassesVoiceLaunchListener(wearables: wearables) { [weak self] in
+            self?.onVoiceLaunch?()
+        }
         startMonitoring()
     }
 
@@ -406,6 +411,7 @@ final class GlassesStreamController {
             guard let selector = self?.deviceSelector else { return }
             for await deviceID in selector.activeDeviceStream() {
                 guard let self else { return }
+                voiceLaunchListener?.listen(to: deviceID)
                 activeDeviceName = deviceID.map { id in
                     self.wearables.deviceForIdentifier(id)?.nameOrId() ?? id
                 }

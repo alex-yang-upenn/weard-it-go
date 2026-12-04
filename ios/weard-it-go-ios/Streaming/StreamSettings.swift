@@ -26,16 +26,16 @@ nonisolated struct StreamSettings: Sendable, Equatable {
     /// Frame rates the DAT SDK accepts for the glasses stream.
     static let sourceFrameRates: [UInt] = [2, 7, 15, 24, 30]
     static let outputFrameRates: [Double] = [2, 5, 10, 15, 24, 30]
-    static let longEdges: [Int] = [224, 320, 480, 640, 1280]
+    static let longEdges: [Int] = [224, 320, 480, 640, 960, 1280]
     static let bitratesKbps: [Int] = [250, 500, 800, 1500, 3000]
 
     /// The backend orchestrator that creates LiveKit sessions, e.g. http://192.168.1.20:8000
     var backendURL: String = ""
-    var sourceResolution: SourceResolution = .low
+    var sourceResolution: SourceResolution = .medium
     var sourceFrameRate: UInt = 15
     var outputFrameRate: Double = 10
-    var maxLongEdge: Int = 480
-    var maxBitrateKbps: Int = 800
+    var maxLongEdge: Int = 960
+    var maxBitrateKbps: Int = 1500
 
     enum Key {
         static let backendURL = "backendURL"

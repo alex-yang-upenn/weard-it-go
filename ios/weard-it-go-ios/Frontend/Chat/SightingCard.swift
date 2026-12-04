@@ -5,16 +5,17 @@ struct SightingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FrameImage(path: sighting.imagePath)
+            FrontendStyle.raised
+                .aspectRatio(3 / 4, contentMode: .fit)
+                .overlay { FrameImage(path: sighting.imagePath, highlight: sighting.matchedBox) }
+                .clipped()
+                .opensFullScreenFrame(path: sighting.imagePath, highlight: sighting.matchedBox)
                 .overlay(alignment: .topLeading) {
                     StatusPill(text: SightingFreshness.spokenAge(of: sighting.date), color: SightingFreshness.color(for: sighting.date), filled: true)
                         .padding(12)
                 }
             VStack(alignment: .leading, spacing: 10) {
                 MonoCaption(sighting.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
-                if let labels = sighting.detectedLabels, !labels.isEmpty {
-                    Text(labels.joined(separator: " · ")).font(AppFont.textMedium(15))
-                }
                 if let coordinates = sighting.coordinates {
                     MapsLink(coordinates: coordinates)
                 }
@@ -29,10 +30,12 @@ struct SightingCard: View {
 
 struct FrameImage: View {
     let path: String
+    var highlight: [Double]?
 
     var body: some View {
         AsyncImage(url: WeardItGoBackendClient()?.imageURL(path: path)) { image in
             image.resizable().scaledToFit()
+                .overlay { if let highlight { MatchHighlightBox(box: highlight) } }
         } placeholder: {
             Rectangle().fill(FrontendStyle.raised).aspectRatio(4 / 3, contentMode: .fit).overlay { ProgressView() }
         }
@@ -48,7 +51,7 @@ struct MapsLink: View {
             Link(destination: mapsURL) {
                 Label("Open in Maps", systemImage: "map.fill").font(AppFont.textSemibold(15))
             }
-            .tint(FrontendStyle.blue)
+            .tint(FrontendStyle.accent)
             .frame(minHeight: 44)
         }
     }

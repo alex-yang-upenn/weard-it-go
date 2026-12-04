@@ -4,7 +4,7 @@ enum SightingFreshness {
     static func color(for date: Date?, now: Date = .now) -> Color {
         guard let date else { return FrontendStyle.secondaryText }
         let age = now.timeIntervalSince(date)
-        if age < 3600 { return FrontendStyle.green }
+        if age < 3600 { return FrontendStyle.accent }
         if age < 86400 { return FrontendStyle.amber }
         return FrontendStyle.secondaryText
     }

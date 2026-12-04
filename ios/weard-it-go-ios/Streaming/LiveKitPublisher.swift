@@ -114,7 +114,7 @@ nonisolated final class LiveKitPublisher: NSObject, @unchecked Sendable {
         if shouldPublish {
             Task {
                 do {
-                    let options = VideoPublishOptions(encoding: encoding, simulcast: false)
+                    let options = VideoPublishOptions(encoding: encoding, simulcast: false, degradationPreference: .maintainResolution)
                     try await room.localParticipant.publish(videoTrack: track, options: options)
                     continuation.yield(.published)
                 } catch {

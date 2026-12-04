@@ -28,6 +28,7 @@ struct FindHomeView: View {
                     ConnectionIndicator(openGlasses: openGlasses)
                 }
                 Text("Where’d it go?").font(AppFont.display(46))
+                Text("Ask below, or just say “\(WakePhrase.spoken)”.").font(AppFont.text(17)).foregroundStyle(FrontendStyle.secondaryText)
             }
 
             VStack(alignment: .leading, spacing: 14) {
@@ -69,7 +70,7 @@ struct FindHomeView: View {
     private var nothingSeenYet: some View {
         FrontendCard {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "eyeglasses").font(.system(size: 30, weight: .semibold)).foregroundStyle(FrontendStyle.green)
+                Image(systemName: "eyeglasses").font(.system(size: 30, weight: .semibold)).foregroundStyle(FrontendStyle.accent)
                 Text("Nothing seen yet").font(AppFont.heading(20))
                 Text("Put on your glasses and start recording. Your things show up here as soon as they’re spotted.")
                     .font(AppFont.text(15)).foregroundStyle(FrontendStyle.secondaryText)

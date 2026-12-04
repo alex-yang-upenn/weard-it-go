@@ -40,25 +40,18 @@ async def record_room_until_phone_leaves(job_context: JobContext) -> None:
         sampled_frame_publisher=SampledFramePublisher(redis_client),
         uniform_frame_sampler=UniformFrameSampler(SAMPLED_FRAMES_PER_SECOND),
     )
-    running_tasks: set[asyncio.Task] = set()
     video_recording_tasks: list[asyncio.Task] = []
     phone_left_room = asyncio.Event()
-
-    def keep_task_alive(task: asyncio.Task) -> None:
-        running_tasks.add(task)
-        task.add_done_callback(running_tasks.discard)
 
     @room.on("track_subscribed")
     def start_recording_video(track: rtc.Track, publication: rtc.RemoteTrackPublication, participant: rtc.RemoteParticipant):
         if track.kind == rtc.TrackKind.KIND_VIDEO:
-            video_recording_task = asyncio.create_task(recorder.record_video_track(track))
-            video_recording_tasks.append(video_recording_task)
-            keep_task_alive(video_recording_task)
+            video_recording_tasks.append(asyncio.create_task(recorder.record_video_track(track)))
 
     @room.on("data_received")
-    def store_telemetry(data_packet: rtc.DataPacket):
+    def track_latest_telemetry(data_packet: rtc.DataPacket):
         if data_packet.topic == "telemetry":
-            keep_task_alive(asyncio.create_task(recorder.record_telemetry(data_packet.data)))
+            recorder.record_telemetry(data_packet.data)
 
     @room.on("participant_disconnected")
     def notice_phone_left(participant: rtc.RemoteParticipant):

@@ -45,7 +45,7 @@ class YoloeObjectDetector:
         self.prompted_object_names = object_names
 
     def detect_objects_in_batch(self, rgb_frames: list[np.ndarray], object_names: list[str]) -> list[dict[str, dict]]:
-        if not object_names:
+        if not object_names or not rgb_frames:
             return [{} for _ in rgb_frames]
         self.prompt_with_object_names(object_names)
         bgr_frames = [np.ascontiguousarray(rgb_frame[..., ::-1]) for rgb_frame in rgb_frames]
