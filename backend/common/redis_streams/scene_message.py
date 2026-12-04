@@ -12,6 +12,7 @@ class SceneMessage:
     user_id: str
     kind: str
     objects: list[dict]
+    crop_boxes: list[list[float]]
     created_at_ms: int
     jpeg_bytes: bytes
 
@@ -23,6 +24,7 @@ class SceneMessage:
             "user_id": self.user_id,
             "kind": self.kind,
             "objects": json.dumps(self.objects),
+            "crop_boxes": json.dumps(self.crop_boxes),
             "created_at_ms": self.created_at_ms,
             "jpeg_bytes": self.jpeg_bytes,
         }
@@ -36,6 +38,7 @@ class SceneMessage:
             user_id=fields[b"user_id"].decode(),
             kind=fields[b"kind"].decode(),
             objects=json.loads(fields[b"objects"]),
+            crop_boxes=json.loads(fields.get(b"crop_boxes", b"[]")),
             created_at_ms=int(fields[b"created_at_ms"]),
             jpeg_bytes=fields[b"jpeg_bytes"],
         )

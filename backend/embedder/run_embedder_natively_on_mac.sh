@@ -15,4 +15,8 @@ export HF_HOME="$PWD/model_cache"
 export DATABASE_URL=postgresql://weardit:weardit@localhost:5432/weardit
 export REDIS_URL=redis://localhost:6379
 export TRANSFORMERS_VERBOSITY=error HF_HUB_DISABLE_PROGRESS_BARS=1 PYTHONWARNINGS=ignore
-exec .venv/bin/uvicorn main:create_app --factory --host 0.0.0.0 --port 8001 --log-level warning
+while true; do
+    .venv/bin/uvicorn main:create_app --factory --host 0.0.0.0 --port 8001 --log-level warning || true
+    echo "embedder exited, restarting in 2s" >&2
+    sleep 2
+done

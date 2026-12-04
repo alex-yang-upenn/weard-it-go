@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
+
 from common.redis_streams.sampled_frame_message import SampledFrameMessage
 
 SECONDS_UNSEEN_BEFORE_OBJECT_LEFT = 3

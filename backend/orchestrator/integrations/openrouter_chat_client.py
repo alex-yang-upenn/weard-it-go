@@ -13,7 +13,7 @@ class OpenRouterChatClient:
     async def complete(self, messages: list[dict], tools: list[dict]) -> dict:
         response = await self.http_client.post(
             "/chat/completions",
-            json={"model": self.model, "messages": messages, "tools": tools, "max_tokens": 1024},
+            json={"model": self.model, "messages": messages, "tools": tools, "max_tokens": 1024, "provider": {"sort": "latency"}},
         )
         response.raise_for_status()
         return response.json()["choices"][0]["message"]

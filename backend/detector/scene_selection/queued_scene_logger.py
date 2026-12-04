@@ -11,7 +11,7 @@ def describe_gps(sampled_frame: SampledFrameMessage) -> str:
     if not sampled_frame.metadata:
         return "no GPS"
     telemetry = sampled_frame.metadata["telemetry"]
-    return f"GPS {telemetry.get('latitude'):.5f}, {telemetry.get('longitude'):.5f}"
+    return f"GPS {telemetry['latitude']:.5f}, {telemetry['longitude']:.5f}"
 
 
 def log_queued_scene(selected_scene: SelectedScene) -> None:

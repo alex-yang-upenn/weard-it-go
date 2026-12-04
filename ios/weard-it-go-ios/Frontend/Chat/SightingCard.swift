@@ -5,7 +5,11 @@ struct SightingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FrameImage(path: sighting.imagePath)
+            FrontendStyle.raised
+                .aspectRatio(3 / 4, contentMode: .fit)
+                .overlay { FrameImage(path: sighting.imagePath, highlight: sighting.matchedBox) }
+                .clipped()
+                .opensFullScreenFrame(path: sighting.imagePath, highlight: sighting.matchedBox)
                 .overlay(alignment: .topLeading) {
                     StatusPill(text: SightingFreshness.spokenAge(of: sighting.date), color: SightingFreshness.color(for: sighting.date), filled: true)
                         .padding(12)
@@ -26,10 +30,12 @@ struct SightingCard: View {
 
 struct FrameImage: View {
     let path: String
+    var highlight: [Double]?
 
     var body: some View {
         AsyncImage(url: WeardItGoBackendClient()?.imageURL(path: path)) { image in
             image.resizable().scaledToFit()
+                .overlay { if let highlight { MatchHighlightBox(box: highlight) } }
         } placeholder: {
             Rectangle().fill(FrontendStyle.raised).aspectRatio(4 / 3, contentMode: .fit).overlay { ProgressView() }
         }

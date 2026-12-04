@@ -3,12 +3,11 @@ import json
 import time
 
 from livekit import rtc
+
 from common.raw_frames.raw_frame_archive import RawFrameArchive
 from common.raw_frames.raw_frame_codec import compress_raw_frame
 from common.redis_streams.sampled_frame_message import SampledFrameMessage
-
 from outputs.frame_metadata_repository import FrameMetadataRepository
-from recording.latest_telemetry_tracker import LatestTelemetryTracker
 from outputs.sampled_frame_publisher import SampledFramePublisher
 from recording.uniform_frame_sampler import UniformFrameSampler
 
@@ -33,7 +32,7 @@ class RoomFrameRecorder:
         self.frame_metadata_repository = frame_metadata_repository
         self.sampled_frame_publisher = sampled_frame_publisher
         self.uniform_frame_sampler = uniform_frame_sampler
-        self.latest_telemetry_tracker = LatestTelemetryTracker()
+        self.latest_frame_metadata: dict | None = None
         self.received_frame_count = 0
         self.open_video_streams: list[rtc.VideoStream] = []
 
@@ -56,10 +55,9 @@ class RoomFrameRecorder:
         file_path = await asyncio.to_thread(
             self.frame_archive.save_frame, self.session_id, frame_index, compressed_i420_bytes
         )
-        frame_metadata = self.latest_telemetry_tracker.build_frame_metadata()
         await self.frame_metadata_repository.insert_frame(
             frame_id, self.session_id, self.user_id, frame_index, received_at_ms,
-            frame.width, frame.height, file_path, frame_metadata,
+            frame.width, frame.height, file_path, self.latest_frame_metadata,
         )
         if self.uniform_frame_sampler.should_sample(received_at_ms):
             await self.sampled_frame_publisher.publish_sampled_frame(
@@ -71,16 +69,12 @@ class RoomFrameRecorder:
                     width=frame.width,
                     height=frame.height,
                     compressed_i420_bytes=compressed_i420_bytes,
-                    metadata=frame_metadata,
+                    metadata=self.latest_frame_metadata,
                 )
             )
 
-    async def record_telemetry(self, telemetry_json_bytes: bytes) -> None:
-        received_at_ms = current_time_ms()
-        telemetry = json.loads(telemetry_json_bytes)
-        self.latest_telemetry_tracker.record(telemetry, received_at_ms)
-        await self.frame_metadata_repository.insert_telemetry(self.session_id, received_at_ms, telemetry)
+    def record_telemetry(self, telemetry_json_bytes: bytes) -> None:
+        self.latest_frame_metadata = {"telemetry": json.loads(telemetry_json_bytes), "telemetry_received_at_ms": current_time_ms()}
 
     async def finish_session(self) -> None:
-        await self.frame_metadata_repository.mark_session_ended(self.session_id)
         await self.sampled_frame_publisher.publish_session_ended(self.session_id)

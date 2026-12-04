@@ -121,9 +121,9 @@ struct AddTrackedItemView: View {
                 Section {
                     ReferencePhotoPicker(photo: $photo, loading: $loadingPhoto)
                 } header: {
-                    MonoCaption("Reference photo · required")
+                    MonoCaption("Photo · optional")
                 } footer: {
-                    Text("Choose a clear photo of this item. It stays on your phone.")
+                    Text("Only used as the item’s picture in the app. It stays on your phone.")
                 }
                 Section {
                     Picker("Category", selection: $symbol) {
@@ -145,7 +145,7 @@ struct AddTrackedItemView: View {
                         if store.addItem(name: name, symbol: symbol, referencePhoto: photo) {
                             dismiss()
                         }
-                    }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || photo == nil || loadingPhoto)
+                    }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || loadingPhoto)
                 }
             }
         }

@@ -7,11 +7,16 @@ final class SightingChatStore {
     private(set) var isThinking = false
     var errorText: String?
 
-    func send(_ text: String) {
+    func send(_ text: String, onAnswer: ((String) -> Void)? = nil) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isThinking else { return }
+        guard !question.isEmpty else { return }
+        guard !isThinking else {
+            onAnswer?("Hang on, I’m still looking.")
+            return
+        }
         guard let client = WeardItGoBackendClient() else {
             errorText = "Set the backend address in Settings."
+            onAnswer?("Set the backend address in Settings first.")
             return
         }
         turns.append(ChatTurn(role: .user, text: question))
@@ -21,8 +26,10 @@ final class SightingChatStore {
             do {
                 let reply = try await client.chat(turns)
                 turns.append(ChatTurn(role: .assistant, text: reply.reply, searches: reply.searches, sightings: reply.sightings))
+                onAnswer?(reply.reply)
             } catch {
                 errorText = "Couldn’t reach your library. \(error.localizedDescription)"
+                onAnswer?("Sorry, I couldn’t reach your library.")
             }
             isThinking = false
         }

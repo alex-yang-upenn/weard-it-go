@@ -7,17 +7,12 @@ nonisolated struct ItemSighting: Decodable, Identifiable, Sendable, Equatable {
     let receivedAtMilliseconds: Int64
     let imagePath: String
     let metadata: FrameMetadata?
+    let matchedBox: [Double]?
 
     var id: String { frameID + kind + label }
     var date: Date { Date(timeIntervalSince1970: Double(receivedAtMilliseconds) / 1000) }
     var coordinates: FrameMetadata.Coordinates? { metadata?.telemetry }
-    var statusLabel: String {
-        switch kind {
-        case "left": "Left view"
-        case "possible_match": "Possible match"
-        default: "In view"
-        }
-    }
+    var statusLabel: String { "Seen" }
 
     enum CodingKeys: String, CodingKey {
         case frameID = "frame_id"
@@ -26,5 +21,6 @@ nonisolated struct ItemSighting: Decodable, Identifiable, Sendable, Equatable {
         case receivedAtMilliseconds = "received_at_ms"
         case imagePath = "image_url"
         case metadata
+        case matchedBox = "matched_box"
     }
 }

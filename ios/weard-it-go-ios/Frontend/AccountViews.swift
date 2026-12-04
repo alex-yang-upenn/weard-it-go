@@ -87,7 +87,7 @@ struct AccountSettingsView: View {
             } header: {
                 Text("Backend")
             } footer: {
-                Text("Your user ID: \(UserIdentity.userID)")
+                Text("To fill this in, open localhost:8000/connect on the Mac running the backend and scan the code with your iPhone Camera.\n\nYour user ID: \(UserIdentity.userID)")
             }
             Section("Appearance") {
                 Picker("Theme", selection: $appearance) {

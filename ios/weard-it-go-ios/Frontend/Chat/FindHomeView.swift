@@ -28,6 +28,7 @@ struct FindHomeView: View {
                     ConnectionIndicator(openGlasses: openGlasses)
                 }
                 Text("Where’d it go?").font(AppFont.display(46))
+                Text("Ask below, or just say “\(WakePhrase.spoken)”.").font(AppFont.text(17)).foregroundStyle(FrontendStyle.secondaryText)
             }
 
             VStack(alignment: .leading, spacing: 14) {

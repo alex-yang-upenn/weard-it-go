@@ -1,5 +1,3 @@
-import io
-
 import torch
 from PIL import Image
 from qwen3_vl_embedding import Qwen3VLEmbedder
@@ -7,6 +5,7 @@ from qwen3_vl_embedding import Qwen3VLEmbedder
 QWEN_EMBEDDING_MODEL_NAME = "Qwen/Qwen3-VL-Embedding-2B"
 SEARCH_QUERY_INSTRUCTION = "Retrieve the photo that shows the object or place described."
 MAX_IMAGE_PIXELS = 640 * 480
+IMAGES_PER_MODEL_CALL = 16
 
 
 class QwenMultimodalEmbedder:
@@ -17,10 +16,12 @@ class QwenMultimodalEmbedder:
         if torch.backends.mps.is_available():
             self.reference_embedder.model.to("mps")
 
-    def embed_jpeg_images(self, jpeg_images: list[bytes]) -> list[list[float]]:
-        images = [Image.open(io.BytesIO(jpeg)).convert("RGB") for jpeg in jpeg_images]
-        embeddings = self.reference_embedder.process([{"image": image} for image in images])
-        return embeddings.float().cpu().tolist()
+    def embed_images(self, images: list[Image.Image]) -> list[list[float]]:
+        embeddings = []
+        for start in range(0, len(images), IMAGES_PER_MODEL_CALL):
+            batch = [{"image": image} for image in images[start : start + IMAGES_PER_MODEL_CALL]]
+            embeddings += self.reference_embedder.process(batch).float().cpu().tolist()
+        return embeddings
 
     def embed_search_text(self, text: str) -> list[float]:
         embeddings = self.reference_embedder.process([{"text": text, "instruction": SEARCH_QUERY_INSTRUCTION}])

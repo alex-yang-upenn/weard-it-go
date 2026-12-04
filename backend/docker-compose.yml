@@ -47,8 +47,12 @@ services:
       <<: [*livekit-credentials, *service-urls]
       LIVEKIT_API_URL: http://livekit:7880
       LIVEKIT_PUBLIC_URL: ws://${LIVEKIT_NODE_IP}:7880
+      BACKEND_PUBLIC_URL: http://${LIVEKIT_NODE_IP}:8000
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY in backend/.env}
       CHAT_MODEL: deepseek/deepseek-v4.1-flash-1017
+      ELEVEN_LABS_KEY: ${ELEVEN_LABS_KEY:?set ELEVEN_LABS_KEY in backend/.env}
+      ELEVENLABS_VOICE_ID: pFZP5JQG7iQjIQuC4Bku
+      ELEVENLABS_MODEL_ID: eleven_flash_v2_5
     volumes:
       - ./ingest/data/frames:/data/frames:ro
     ports:
@@ -85,6 +89,8 @@ services:
     volumes:
       - ./detector/model_cache:/models
     depends_on: [postgres, redis]
+    deploy:
+      replicas: ${DETECTOR_REPLICAS:-1}
 
   embedder:
     build:

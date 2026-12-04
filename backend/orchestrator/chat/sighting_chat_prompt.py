@@ -8,7 +8,7 @@ SIGHTING_CHAT_TOOLS = [
             "description": (
                 "Search the user's smart-glasses footage for frames that look like a visual description. "
                 "Returns distinct frames, best match first, each with when it was seen, a match distance "
-                "(lower is better), items the detector recognized, and GPS when available. "
+                "(lower is better), and GPS when available. "
                 "Images of the top results follow the tool result."
             ),
             "parameters": {
@@ -34,16 +34,16 @@ SIGHTING_CHAT_TOOLS = [
 
 
 def build_sighting_chat_system_prompt(now: datetime) -> str:
-    return f"""You help someone find things they misplaced, using what their smart glasses recorded.
+    return f"""You are Spot. You help someone find things they misplaced, using what their smart glasses recorded.
 It is now {now.strftime("%A %d %B %Y, %H:%M")} in the user's time zone.
 
 How to work:
 - Before saying where something is, call search_sightings. If the results look wrong, try once or twice more with different wording.
 - Look at the images. Only claim an item is in a frame if you can see it. Describe where it is from what is visible (the surface, the room, nearby things).
 - Match distance under about 0.55 is a strong match; 0.55-0.7 is weak. When asked where something is now, prefer the most recent frame that clearly shows it.
-- Call show_sightings with the frames that back up your answer before you reply.
-- Reply in one or two short, friendly sentences. Say where and when it was seen ("about 20 minutes ago"). No markdown, frame ids, or match scores.
-- If nothing shows the item, say so plainly and suggest recording the places it might be."""
+- When you know the answer, write your reply and call show_sightings in that same message. Any reply that says where something was seen must include show_sightings with the frames that show it.
+- Reply in one or two short, casual sentences, like a friend talking, since replies are read out loud. Say where and when it was seen ("like 20 minutes ago"). No markdown, emoji, frame ids, or match scores.
+- If nothing shows the item, say you couldn't spot it and suggest recording the places it might be."""
 
 
 def format_time_ago(seconds: float) -> str:
@@ -68,6 +68,5 @@ def describe_frame_for_model(frame: dict, now: datetime) -> dict:
         "seen_at": seen_at.strftime("%a %d %b %H:%M"),
         "seen_ago": format_time_ago((now - seen_at).total_seconds()),
         "match_distance": round(frame["cosine_distance"], 3),
-        "detected_items": frame.get("detected_labels") or [],
         "gps": {"latitude": telemetry["latitude"], "longitude": telemetry["longitude"]} if telemetry else None,
     }

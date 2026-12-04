@@ -23,6 +23,15 @@ struct WeardItGoBackendClient {
         try await decode([ItemSighting].self, from: URLRequest(url: itemsURL.appending(path: "sightings")))
     }
 
+    func dismissSighting(itemName: String, frameID: String) async throws {
+        var request = URLRequest(url: itemsURL.appending(path: "sightings").appending(path: "dismissals"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["item_name": itemName, "frame_id": frameID])
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+    }
+
     func chat(_ turns: [ChatTurn]) async throws -> ChatReply {
         var request = URLRequest(url: backendURL.appending(path: "chat"))
         request.httpMethod = "POST"
@@ -34,6 +43,16 @@ struct WeardItGoBackendClient {
             messages: turns.map { ChatRequestBody.Message(role: $0.role.rawValue, content: $0.text) }
         ))
         return try await decode(ChatReply.self, from: request)
+    }
+
+    func spokenMP3(for text: String) async throws -> Data {
+        var request = URLRequest(url: backendURL.appending(path: "speech"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["text": text])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
     }
 
     func imageURL(path: String) -> URL? {

@@ -23,8 +23,7 @@ final class FrontendStore {
     @discardableResult
     func addItem(name: String, symbol: String, referencePhoto: ReferencePhoto?) -> Bool {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty, let referencePhoto,
-              !referencePhoto.imageData.isEmpty, !referencePhoto.thumbnailData.isEmpty else { return false }
+        guard !trimmedName.isEmpty else { return false }
         items.append(TrackedItem(name: trimmedName, symbol: symbol, referencePhoto: referencePhoto))
         return true
     }

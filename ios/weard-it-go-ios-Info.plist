@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
 	<!-- Merged with the keys Xcode generates from INFOPLIST_KEY_* build settings. -->
+	<key>CFBundleDisplayName</key>
+	<string>WIG</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -41,6 +43,7 @@
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>processing</string>
 		<string>bluetooth-central</string>
 		<string>bluetooth-peripheral</string>
@@ -60,6 +63,10 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Records where you are when the glasses see something, so you can find it later.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Hears your question through the glasses or phone so you can ask where things are.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns your spoken question into text to search your footage.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Used only in debug builds to feed the phone camera into simulated glasses.</string>
 	<!-- Allow plain ws:// to LAN / .local dev servers; use wss:// for anything public. -->

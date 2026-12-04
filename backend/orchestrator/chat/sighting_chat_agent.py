@@ -9,9 +9,12 @@ from integrations.openrouter_chat_client import OpenRouterChatClient
 from search.sighting_searcher import SightingSearcher
 
 MAX_MODEL_TURNS = 6
-RESULTS_PER_SEARCH = 6
 IMAGES_PER_SEARCH = 4
-MAX_COSINE_DISTANCE = 0.7
+
+
+def read_shown_frame_ids(show_sightings_call: dict, found_frames_by_id: dict[str, dict]) -> list[str]:
+    arguments = json.loads(show_sightings_call["function"]["arguments"] or "{}")
+    return [frame_id for frame_id in arguments.get("frame_ids", []) if frame_id in found_frames_by_id]
 
 
 class SightingChatAgent:
@@ -29,9 +32,14 @@ class SightingChatAgent:
         for _ in range(MAX_MODEL_TURNS):
             message = await self.chat_client.complete(messages, SIGHTING_CHAT_TOOLS)
             tool_calls = message.get("tool_calls") or []
-            if not tool_calls:
+            reply_text = (message.get("content") or "").strip()
+            for tool_call in tool_calls:
+                if tool_call["function"]["name"] == "show_sightings":
+                    shown_frame_ids = read_shown_frame_ids(tool_call, found_frames_by_id)
+            searched = any(tool_call["function"]["name"] == "search_sightings" for tool_call in tool_calls)
+            if not searched and (reply_text or not tool_calls):
                 return {
-                    "reply": (message.get("content") or "").strip(),
+                    "reply": reply_text,
                     "searches": search_queries,
                     "sightings": [found_frames_by_id[frame_id] for frame_id in shown_frame_ids],
                 }
@@ -41,12 +49,11 @@ class SightingChatAgent:
                 arguments = json.loads(tool_call["function"]["arguments"] or "{}")
                 if tool_call["function"]["name"] == "search_sightings":
                     search_queries.append(arguments["query"])
-                    frames = await self.sighting_searcher.search(user_id, arguments["query"], RESULTS_PER_SEARCH, MAX_COSINE_DISTANCE)
+                    frames = await self.sighting_searcher.search(user_id, arguments["query"])
                     found_frames_by_id.update({frame["frame_id"]: frame for frame in frames})
                     tool_result = [describe_frame_for_model(frame, now) for frame in frames]
                     image_parts += await self.build_image_parts(frames[:IMAGES_PER_SEARCH])
                 else:
-                    shown_frame_ids = [frame_id for frame_id in arguments.get("frame_ids", []) if frame_id in found_frames_by_id]
                     tool_result = {"shown": shown_frame_ids}
                 messages.append({"role": "tool", "tool_call_id": tool_call["id"], "content": json.dumps(tool_result)})
             if image_parts:
